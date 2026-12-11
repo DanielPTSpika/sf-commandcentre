@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Advocacy Act Milestones</masterLabel>
+    <description>Timeline of an Act of Advocacy's date fields (act date, sent to customer, consent granted, published, to be actioned, archived) in date order, with a Today marker, gaps between steps, overdue actions and dates still to set.</description>
+    <targets>
+        <target>lightning__RecordPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage">
+            <objects>
+                <object>Act_of_Advocacy__c</object>
+            </objects>
+            <property name="cardTitle" type="String" label="Card title" default="Act milestones"/>
+            <property name="dateFields" type="String" label="Date fields" default="Date__c, Date_Sent_To_Customer__c, Date_Consent_Granted__c, Date_Published__c, Date_to_be_Actioned__c, Date_Archived__c" description="Comma-separated Date or Date/Time API names. Add a label after a colon to rename a stop, e.g. Date__c: Act date. Stops are always shown in date order."/>
+            <property name="showCreated" type="Boolean" label="Show Created date as the first stop" default="false"/>
+            <property name="dueFields" type="String" label="Action date fields" default="Date_to_be_Actioned__c" description="Dates that are deadlines: shown in red as overdue once passed, unless the act is done."/>
+            <property name="doneFields" type="String" label="Fields that mark the act as done" default="Date_Published__c, Date_Archived__c" description="Once any of these has a date, past action dates are no longer overdue."/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

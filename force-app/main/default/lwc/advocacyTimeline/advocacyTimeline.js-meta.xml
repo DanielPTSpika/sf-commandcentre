@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Advocacy Timeline</masterLabel>
+    <description>Horizontal timeline of the Acts of Advocacy (Act_of_Advocacy__c) for an Account or a Contact, with status, consent, content links, details and fatigue warnings.</description>
+    <targets>
+        <target>lightning__RecordPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage">
+            <objects>
+                <object>Account</object>
+                <object>Contact</object>
+            </objects>
+            <property name="cardTitle" type="String" label="Card title" default="Acts of Advocacy"/>
+            <property name="dateField" type="String" label="Date field (API name)" default="Date__c" required="true" description="Date or Date/Time field on Act_of_Advocacy__c that orders the timeline. Use CreatedDate if there is none."/>
+            <property name="typeField" type="String" label="Type field (API name)" default="Type__c" description="Field on Act_of_Advocacy__c holding the type (reference call, quote, case study…). Leave blank to show the record name."/>
+            <property name="statusField" type="String" label="Status field (API name)" default="Status__c" description="Field on Act_of_Advocacy__c holding the status. Leave blank to hide badges."/>
+            <property name="urlField" type="String" label="Content link field (API name)" default="Content_URL__c" description="URL field on Act_of_Advocacy__c linking to the published content. Leave blank to hide links."/>
+            <property name="actConsentField" type="String" label="Act consent field (API name)" default="Consent__c" description="Field on Act_of_Advocacy__c holding consent for that act (checkbox or picklist). Leave blank to hide."/>
+            <property name="descriptionField" type="String" label="Description field (API name)" default="Description__c" description="Field on Act_of_Advocacy__c shown when users switch on Show descriptions. Leave blank to hide the toggle."/>
+            <property name="consentField" type="String" label="Account consent field (API name)" description="Optional field on Account with the customer's advocacy consent, shown in the footer. On a Contact page, the Contact's Account is used."/>
+            <property name="maxItems" type="Integer" label="Acts to show" default="5" min="1" max="20"/>
+            <property name="fatigueMonths" type="Integer" label="Fatigue window (months)" default="6" min="0" max="24" description="Set to 0 to turn fatigue warnings off."/>
+            <property name="fatigueThreshold" type="Integer" label="Fatigue threshold (asks per contact)" default="3" min="1" max="20"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

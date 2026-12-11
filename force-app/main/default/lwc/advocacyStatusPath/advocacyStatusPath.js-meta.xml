@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Advocacy Status Path</masterLabel>
+    <description>Path for Act of Advocacy built from Status__c, with Status_Reason__c capture and Suggested Next Steps. The card turns green, orange or red with the status.</description>
+    <targets>
+        <target>lightning__RecordPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage">
+            <objects>
+                <object>Act_of_Advocacy__c</object>
+            </objects>
+            <property name="phases" type="String" label="Phases (optional)" description="Leave blank to group statuses automatically by colour (in progress, on hold, published, cancelled). Or set your own: Phase name: Status, Status | Next phase: Status."/>
+            <property name="greenStatuses" type="String" label="Green statuses (optional)" description="Leave blank: read from Status__c (Published, Active, Complete, Live…). Fill in exact values only to override."/>
+            <property name="redStatuses" type="String" label="Red statuses (optional)" description="Leave blank: read from Status__c (Cancelled, Declined, Rejected, Withdrawn…). Fill in exact values only to override."/>
+            <property name="orangeStatuses" type="String" label="Orange statuses (optional)" description="Leave blank: read from Status__c (Hold, Pending, Review, Waiting, Approval…). Fill in exact values only to override."/>
+            <property name="descriptionField" type="String" label="Description field (API name)" default="Description__c" description="Read for extra context in Suggested Next Steps. Leave blank to ignore."/>
+            <property name="typeField" type="String" label="Type field (API name)" default="Type__c" description="Used by Suggested Next Steps."/>
+            <property name="dateField" type="String" label="Date field (API name)" default="Date__c" description="Used by Suggested Next Steps to tell how long an act has been in progress."/>
+            <property name="consentField" type="String" label="Consent field (API name)" default="Consent__c" description="Used by Suggested Next Steps to flag missing or refused consent."/>
+            <property name="urlField" type="String" label="Content link field (API name)" default="Content_URL__c" description="Used by Suggested Next Steps."/>
+            <property name="reasonRequiredStatuses" type="String" label="Statuses that need a reason (optional)" description="Leave blank: red statuses (e.g. Cancelled) need a Status Reason. Fill in exact values only to override."/>
+            <property name="hideFatigue" type="Boolean" label="Hide contact fatigue" default="false" description="Leave unticked to warn when the act's contact has been asked too often, suggests other contacts at the account and lets you reassign the act."/>
+            <property name="fatigueMonths" type="Integer" label="Fatigue window (months)" default="6" min="1" max="36" description="Same rule as the Command Centre: acts dated in this many months up to today, not counting cancelled ones."/>
+            <property name="fatigueThreshold" type="Integer" label="Fatigue limit (acts)" default="3" min="1" max="20" description="At this many acts the warning is red; one below it is amber."/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

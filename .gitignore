@@ -1,0 +1,16 @@
+# Salesforce CLI
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+
+# Node / Jest
+node_modules/
+coverage/
+package-lock.json
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+*.log

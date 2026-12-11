@@ -1,0 +1,611 @@
+/* Never wider than the column the component is placed in */
+:host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ---------- card colour follows the status ---------- */
+
+.path-card {
+    --card-bg: var(--slds-g-color-neutral-base-100, #ffffff);
+    --card-text: var(--slds-g-color-neutral-base-10, #181818);
+    --card-weak: var(--slds-g-color-neutral-base-30, #444444);
+    --card-rule: var(--slds-g-color-border-base-1, #e5e5e5);
+    background: var(--card-bg);
+    color: var(--card-text);
+    transition: background-color 0.2s ease;
+}
+
+/* Soft tints: a light wash of the status colour, a coloured border and a slim top bar.
+   Text stays dark on all of them. The current step in the path keeps the full colour. */
+.path-card_green {
+    --card-bg: #ebf7ee;
+    --card-accent: #2e844a;
+    --card-weak: #2b5a3a;
+    --card-rule: #b7dfc3;
+}
+
+.path-card_orange {
+    --card-bg: #fff4e8;
+    --card-accent: #fe9339;
+    --card-weak: #6b3a00;
+    --card-rule: #fbd1a8;
+}
+
+.path-card_red {
+    --card-bg: #fdeeee;
+    --card-accent: #ba0517;
+    --card-weak: #7a0a14;
+    --card-rule: #f4c2c4;
+}
+
+.path-card_green,
+.path-card_orange,
+.path-card_red {
+    border: 1px solid var(--card-accent);
+    box-shadow: inset 0 4px 0 var(--card-accent);
+}
+
+.card-inner {
+    padding-top: 1rem;
+    padding-bottom: 0.75rem;
+}
+
+.loading {
+    position: relative;
+    min-height: 3rem;
+}
+
+.load-error {
+    font-weight: 600;
+}
+
+/* ---------- path ---------- */
+
+.path-strip {
+    background: #ffffff;
+    border: 1px solid var(--card-rule);
+    border-radius: 0.5rem;
+    padding: 0.375rem;
+}
+
+/* Green: Published / Active */
+.slds-path__item.slds-is-won,
+.slds-path__item.slds-is-won .slds-path__link {
+    background-color: #2e844a;
+    color: #ffffff;
+}
+.slds-path__item.slds-is-won::before,
+.slds-path__item.slds-is-won::after {
+    background-color: #2e844a;
+}
+
+/* Orange: waiting or at risk (dark text on light orange keeps it readable) */
+.slds-path__item.is-orange,
+.slds-path__item.is-orange .slds-path__link {
+    background-color: #fe9339;
+    color: #181818;
+}
+.slds-path__item.is-orange::before,
+.slds-path__item.is-orange::after {
+    background-color: #fe9339;
+}
+
+/* Red: Cancelled */
+.slds-path__item.slds-is-lost,
+.slds-path__item.slds-is-lost .slds-path__link {
+    background-color: #ba0517;
+    color: #ffffff;
+}
+.slds-path__item.slds-is-lost::before,
+.slds-path__item.slds-is-lost::after {
+    background-color: #ba0517;
+}
+
+.slds-is-won .slds-path__title,
+.slds-is-lost .slds-path__title {
+    transform: none;
+}
+
+/* Horizontal navigation when the steps don't fit */
+.path-scroller {
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.path-strip,
+.path-strip .slds-path__track {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.path-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+
+.path-viewport::-webkit-scrollbar {
+    display: none;
+}
+
+/* The inner track is as wide as its labels need, and at least as wide as the viewport.
+   When it's wider, the viewport scrolls and the arrows appear. */
+.path-inner {
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 0 0.25rem;
+}
+
+.path-inner .slds-path__nav {
+    display: flex;
+    width: 100%;
+}
+
+.path-inner .slds-path__item {
+    flex: 1 1 0;
+    min-width: 6.5rem;
+}
+
+.path-inner .slds-path__title {
+    white-space: nowrap;
+    padding: 0 0.75rem;
+}
+
+.scroll-button {
+    flex: 0 0 auto;
+}
+
+/* ---------- statuses in the open phase ---------- */
+
+.phase-warning {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--card-weak);
+}
+
+.phase-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid #c9c9c9;
+    border-radius: 1rem;
+    background: #ffffff;
+    color: #181818;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.chip:hover {
+    border-color: #0176d3;
+}
+
+.chip:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+.chip_done {
+    background: #e3f3e8;
+    border-color: #91c9a2;
+    color: #1e5a34;
+    --slds-c-icon-color-foreground-default: #2e844a;
+}
+
+.chip_current {
+    font-weight: 700;
+    cursor: default;
+}
+
+.chip_current.chip_default {
+    background: #0176d3;
+    border-color: #0176d3;
+    color: #ffffff;
+}
+
+.chip_current.chip_green {
+    background: #2e844a;
+    border-color: #2e844a;
+    color: #ffffff;
+}
+
+.chip_current.chip_orange {
+    background: #fe9339;
+    border-color: #b35a00;
+    color: #181818;
+}
+
+.chip_current.chip_red {
+    background: #ba0517;
+    border-color: #ba0517;
+    color: #ffffff;
+}
+
+.chip_picked {
+    border: 2px solid #0176d3;
+    font-weight: 600;
+}
+
+.chip-hint {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--card-weak);
+}
+
+/* ---------- status and reason ---------- */
+
+.key-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.5rem;
+    margin: 0.75rem 0 0;
+}
+
+.key-field dt {
+    font-size: 0.75rem;
+    color: var(--card-weak);
+}
+
+.key-field dd {
+    margin: 0;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    color: var(--card-text);
+}
+
+.status-value {
+    font-weight: 700;
+}
+
+/* The editor and its fields stay on white for readability */
+.reason-editor {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #181818;
+    max-width: 34rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.editor-heading {
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.editor-buttons {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+/* ---------- next steps ---------- */
+
+.next-steps {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--card-rule);
+}
+
+.next-steps-heading {
+    font-size: 0.875rem;
+    font-weight: 700;
+    margin-bottom: 0.375rem;
+    color: var(--card-text);
+}
+
+.next-steps-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    margin-bottom: 0.25rem;
+    color: var(--card-text);
+}
+
+.step-icon {
+    margin-top: 0.125rem;
+    flex: 0 0 auto;
+}
+
+.path-card_green .step-icon {
+    --slds-c-icon-color-foreground-default: #2e844a;
+}
+
+.path-card_orange .step-icon {
+    --slds-c-icon-color-foreground-default: #b35a00;
+}
+
+.path-card_red .step-icon {
+    --slds-c-icon-color-foreground-default: #ba0517;
+}
+
+.next-steps-note {
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--card-weak);
+    margin-top: 0.25rem;
+}
+
+/* ---------- action at the bottom ---------- */
+
+.action-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--card-rule);
+}
+
+/* Contact fatigue banner */
+.fatigue {
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-left: 4px solid;
+}
+
+.fatigue_red {
+    background: #fef1ee;
+    border-color: #ba0517;
+}
+
+.fatigue_amber {
+    background: #fff4e5;
+    border-color: #dd7a01;
+}
+
+.fat-head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.fat-title {
+    font-weight: 700;
+    font-size: 0.875rem;
+    color: #181818;
+}
+
+.fatigue_red .fat-title {
+    color: #8c0b14;
+}
+
+.fat-sub {
+    font-size: 0.75rem;
+    color: #444444;
+    margin-top: 0.125rem;
+}
+
+.fat-history {
+    list-style: none;
+    margin: 0.5rem 0 0 1.75rem;
+    padding: 0;
+    font-size: 0.75rem;
+    color: #444444;
+}
+
+.fat-history li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0.0625rem 0;
+}
+
+.dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+}
+
+.dot_green {
+    background: #2e844a;
+}
+
+.dot_orange {
+    background: #dd7a01;
+}
+
+.dot_blue {
+    background: #0176d3;
+}
+
+.alt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0.75rem 0 0.25rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding-top: 0.5rem;
+}
+
+.alt-head h3 {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #444444;
+}
+
+.link-btn {
+    font-size: 0.75rem;
+}
+
+.chooser {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    margin-bottom: 0.375rem;
+}
+
+.chooser lightning-combobox {
+    flex: 1;
+    min-width: 0;
+}
+
+.alts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.alt {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    margin-top: 0.375rem;
+}
+
+.alt_best {
+    border-color: #0176d3;
+    box-shadow: 0 0 0 1px #0176d3;
+}
+
+.alt-avatar {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #e8f4fe;
+    color: #014486;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.alt-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.alt-name {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.best-tag {
+    white-space: nowrap;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #0176d3;
+    color: #ffffff;
+    border-radius: 0.25rem;
+    padding: 0 0.3rem;
+    margin-left: 0.25rem;
+    vertical-align: 1px;
+}
+
+.alt-title {
+    font-size: 0.75rem;
+    color: #5c5c5c;
+}
+
+.alt-btn {
+    flex: none;
+}
+
+.whys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.125rem;
+}
+
+.why {
+    font-size: 0.6875rem;
+    border: 1px solid #d8d8d8;
+    border-radius: 1rem;
+    padding: 0 0.5rem;
+    color: #5c5c5c;
+    background: #ffffff;
+}
+
+.why_up {
+    border-color: #91db8b;
+    background: #ebf7e6;
+    color: #2e6b2b;
+}
+
+.fat-badge {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #ba0517;
+    background: #fef1ee;
+    border: 1px solid #f9c4bd;
+    border-radius: 1rem;
+    padding: 0 0.4rem;
+    margin-left: 0.25rem;
+    white-space: nowrap;
+}
+
+.confirm {
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.confirm-title {
+    font-weight: 700;
+}
+
+.confirm-body {
+    font-size: 0.8125rem;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.confirm-warning {
+    font-size: 0.75rem;
+    color: #8c0b14;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.confirm-check {
+    font-size: 0.75rem;
+    margin: 0.25rem 0;
+}
+
+.confirm-btns {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+}

@@ -1,0 +1,64 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:date_time">
+        <lightning-button-icon slot="actions" icon-name="utility:edit" variant="border-filled" alternative-text="Edit dates" title="Edit dates" onclick={handleEdit}></lightning-button-icon>
+        <div class="wrap slds-p-horizontal_medium">
+            <template lwc:if={isLoading}>
+                <div class="loading"><lightning-spinner alternative-text="Loading dates" size="small"></lightning-spinner></div>
+            </template>
+            <template lwc:elseif={error}>
+                <p class="error">{errorText}</p>
+            </template>
+            <template lwc:else>
+                <template lwc:if={hasMilestones}>
+                    <ol class={trackClass} aria-label="Act milestones in date order">
+                        <template for:each={milestones} for:item="m">
+                            <li key={m.key} class={m.className} title={m.title}>
+                                <template lwc:if={m.hasGap}><span class="gap">{m.gapText}</span></template>
+                                <span class="dot" aria-hidden="true">
+                                    <template lwc:if={m.showIcon}><lightning-icon icon-name={m.icon} size="xx-small" alternative-text=""></lightning-icon></template>
+                                </span>
+                                <span class="text">
+                                    <span class="label">{m.label}</span>
+                                    <span class="date">{m.dateText}</span>
+                                    <template lwc:if={m.note}><span class="note">{m.note}</span></template>
+                                </span>
+                            </li>
+                        </template>
+                    </ol>
+                </template>
+                <template lwc:else>
+                    <p class="empty">No dates recorded on this act yet.</p>
+                </template>
+
+                <template lwc:if={hasSummary}>
+                    <div class="summary">
+                        <template for:each={summary} for:item="s">
+                            <span key={s.key} class="stat"><span class="stat-label">{s.label}</span> <span class="stat-value">{s.value}</span></span>
+                        </template>
+                    </div>
+                </template>
+
+                <template lwc:if={hasWarnings}>
+                    <ul class="warnings">
+                        <template for:each={warnings} for:item="w">
+                            <li key={w.key}><lightning-icon icon-name="utility:warning" size="xx-small" variant="warning" alternative-text="Check"></lightning-icon> {w.text}</li>
+                        </template>
+                    </ul>
+                </template>
+
+                <template lwc:if={hasNotSet}>
+                    <div class="not-set">
+                        <span class="not-set-label">Not set yet:</span>
+                        <template for:each={notSet} for:item="n">
+                            <span key={n.key} class="chip" title={n.title}>{n.label}</span>
+                        </template>
+                    </div>
+                </template>
+
+                <template lwc:if={setupNote}>
+                    <p class="setup">{setupNote}</p>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

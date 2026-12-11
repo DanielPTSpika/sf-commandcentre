@@ -1,0 +1,672 @@
+<template>
+    <article class="slds-card cc">
+        <!-- Header -->
+        <div class="cc-header">
+            <div class="cc-title">
+                <lightning-icon icon-name="standard:feedback" size="small" alternative-text=""></lightning-icon>
+                <h2>{cardTitle}</h2>
+            </div>
+            <div class="cc-header-actions">
+                <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh" onclick={handleRefresh}></lightning-button-icon>
+                <lightning-button label="New act" icon-name="utility:add" onclick={handleNewAct}></lightning-button>
+            </div>
+        </div>
+
+        <div class="cc-body">
+            <template lwc:if={errorMessage}>
+                <p class="cc-error" role="alert">{errorMessage}</p>
+            </template>
+
+            <template lwc:if={isFirstLoad}>
+                <div class="cc-loading"><lightning-spinner alternative-text="Loading Command Centre" size="medium"></lightning-spinner></div>
+            </template>
+
+            <template lwc:if={data}>
+                <template lwc:if={loading}>
+                    <lightning-spinner alternative-text="Updating" size="small" class="cc-updating"></lightning-spinner>
+                </template>
+
+                <!-- Filters -->
+                <section class="filters" aria-label="Filters">
+                    <lightning-combobox class="filter" label="Period" data-field="period" options={periodOptions} value={filterValues.period} onchange={handleFilterChange}></lightning-combobox>
+                    <template lwc:if={available.geo}>
+                        <lightning-combobox class="filter" label="Geo" data-field="geo" options={geoOptions} value={filterValues.geo} onchange={handleFilterChange}></lightning-combobox>
+                    </template>
+                    <template lwc:if={available.industry}>
+                        <lightning-combobox
+                            class="filter"
+                            label="Industry"
+                            data-field="industry"
+                            options={industryOptions}
+                            value={filterValues.industry}
+                            onchange={handleFilterChange}
+                        ></lightning-combobox>
+                    </template>
+                    <template lwc:if={available.owner}>
+                        <lightning-combobox
+                            class="filter"
+                            label="Owner / Queue"
+                            data-field="ownerId"
+                            options={ownerOptions}
+                            value={filterValues.ownerId}
+                            onchange={handleFilterChange}
+                        ></lightning-combobox>
+                    </template>
+                    <template lwc:if={available.submitter}>
+                        <lightning-combobox
+                            class="filter"
+                            label="Submitter"
+                            data-field="submitterId"
+                            options={submitterOptions}
+                            value={filterValues.submitterId}
+                            onchange={handleFilterChange}
+                        ></lightning-combobox>
+                    </template>
+                    <template lwc:if={available.actType}>
+                        <lightning-combobox class="filter" label="Type" data-field="actType" options={typeOptions} value={filterValues.actType} onchange={handleFilterChange}></lightning-combobox>
+                    </template>
+                    <template lwc:if={available.tier}>
+                        <lightning-combobox class="filter" label="Tier" data-field="tier" options={tierOptions} value={filterValues.tier} onchange={handleFilterChange}></lightning-combobox>
+                    </template>
+                    <lightning-combobox class="filter" label="Status" data-field="status" options={statusOptions} value={filterValues.status} onchange={handleFilterChange}></lightning-combobox>
+                </section>
+                <template lwc:if={hasActiveFilters}>
+                    <div class="pills">
+                        <template for:each={activeFilters} for:item="pill">
+                            <lightning-pill key={pill.key} name={pill.key} label={pill.label} onremove={handleRemoveFilter}></lightning-pill>
+                        </template>
+                        <button type="button" class="slds-button clear-filters" onclick={handleClearFilters}>Clear all</button>
+                    </div>
+                </template>
+
+                <!-- Headline metrics -->
+                <section class="tiles" aria-label="Headline metrics">
+                    <template for:each={tiles} for:item="t">
+                        <template lwc:if={t.clickable}>
+                            <button key={t.key} type="button" class={t.className} data-quick={t.quick} aria-pressed={t.pressed} title={t.title} onclick={handleTileClick}>
+                                <span class="tile-label">{t.label}</span>
+                                <span class="tile-value">{t.value}</span>
+                                <span class="tile-sub">{t.sub}</span>
+                            </button>
+                        </template>
+                        <template lwc:else>
+                            <div key={t.key} class={t.className}>
+                                <span class="tile-label">{t.label}</span>
+                                <span class="tile-value">{t.value}</span>
+                                <span class="tile-sub">{t.sub}</span>
+                            </div>
+                        </template>
+                    </template>
+                    <template lwc:if={showMoney}>
+                        <div class="tile tile_money">
+                            <span class="tile-label">Influenced revenue</span>
+                            <span class="money-pair">
+                                <span><span class="tile-value">{moneyTile.iarr}</span><span class="money-label">iARR</span></span>
+                                <span><span class="tile-value">{moneyTile.billed}</span><span class="money-label">Billed iARR</span></span>
+                            </span>
+                            <span class="tile-sub">{moneyTile.sub}</span>
+                        </div>
+                    </template>
+                </section>
+
+                <div class="layout">
+                    <!-- Timeline: always shown; follows every filter and click -->
+                    <section class="panel timeline-panel" aria-label="Timeline">
+                        <div class="panel-head timeline-head">
+                            <h3>Timeline</h3>
+                            <div class="timeline-controls">
+                                <lightning-combobox
+                                    class="group-by"
+                                    label="Group by"
+                                    variant="label-inline"
+                                    value={timelineGroup}
+                                    options={groupOptions}
+                                    onchange={handleGroupChange}
+                                ></lightning-combobox>
+                                <div class="basis" role="group" aria-label="Date to plot by">
+                                    <template for:each={basisButtons} for:item="b">
+                                        <button key={b.key} type="button" class={b.className} data-basis={b.key} aria-pressed={b.pressed} onclick={handleBasis}>{b.label}</button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="legend">
+                            <template for:each={legendItems} for:item="s">
+                                <span key={s.legendKey} class="legend-item"><span class={s.swatchClass} style={s.swatchStyle}></span>{s.label} ({s.total})</span>
+                            </template>
+                            <template lwc:if={showTargets}>
+                                <span class="legend-item"><span class="swatch-target"></span>Monthly target</span>
+                            </template>
+                            <template for:each={pinLegend} for:item="p">
+                                <span key={p.key} class="legend-item"
+                                    ><span class={p.className}><lightning-icon icon-name={p.icon} size="xx-small" alternative-text=""></lightning-icon></span>{p.label}</span
+                                >
+                            </template>
+                        </div>
+                        <template lwc:if={hasTimeline}>
+                            <div class="months">
+                                <template for:each={timelineColumns} for:item="m">
+                                    <template lwc:if={m.isMarker}>
+                                        <div key={m.key} class="today-marker" aria-hidden="true"><span class="today-label">Today</span></div>
+                                    </template>
+                                    <template lwc:else>
+                                        <div key={m.key} class={m.colClass}>
+                                            <span class="q-label">{m.quarterLabel}</span>
+                                            <span class="pins">
+                                                <template for:each={m.pins} for:item="pin">
+                                                    <button
+                                                        key={pin.key}
+                                                        type="button"
+                                                        class={pin.className}
+                                                        data-id={pin.recordId}
+                                                        data-key={pin.key}
+                                                        aria-label={pin.label}
+                                                        onclick={handlePinClick}
+                                                        onmouseenter={handlePinEnter}
+                                                        onmouseleave={handlePinLeave}
+                                                        onfocus={handlePinEnter}
+                                                        onblur={handlePinLeave}
+                                                    >
+                                                        <lightning-icon icon-name={pin.icon} size="xx-small" alternative-text=""></lightning-icon>
+                                                    </button>
+                                                </template>
+                                            </span>
+                                            <button type="button" class={m.className} data-value={m.value} aria-pressed={m.pressed} title={m.title} onclick={handleMonthClick}>
+                                                <span class="month-count">{m.count}</span>
+                                                <span class="month-track">
+                                                    <span class="stack">
+                                                        <template for:each={m.segments} for:item="seg">
+                                                            <span key={seg.key} class={seg.className} style={seg.style} title={seg.title}></span>
+                                                        </template>
+                                                    </span>
+                                                    <template lwc:if={m.hasTarget}>
+                                                        <span class={m.targetClass} style={m.targetStyle} title={m.targetTitle}></span>
+                                                    </template>
+                                                </span>
+                                                <span class="month-label">{m.label}</span>
+                                                <span class="month-year">{m.year}</span>
+                                                <span class="slds-assistive-text">{m.title}</span>
+                                            </button>
+                                            <template lwc:if={m.showDays}>
+                                                <span class="days" title={m.daysTitle}>{m.days}</span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </template>
+                            </div>
+                            <div class="timeline-foot">
+                                <template lwc:if={showDaysToPublish}>
+                                    <span
+                                        >Bottom row: average days from created to published, by publish month.<template lwc:if={overallDaysToPublish}> Overall: {overallDaysToPublish}.</template></span
+                                    >
+                                </template>
+                                <template lwc:if={targetsHiddenNote}>
+                                    <span>Targets are programme-wide, so they’re hidden while filters are applied.</span>
+                                </template>
+                                <span class="legend-hint">Click a month to filter the page, or a pin to open the key date.</span>
+                                <button type="button" class="link-button" onclick={handleAddKeyDate}>Add key date</button>
+                                <button type="button" class="link-button" onclick={handleAddTarget}>Targets</button>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <p class="empty">No acts to plot for these filters.</p>
+                        </template>
+                        <template lwc:if={showUndatedNote}>
+                            <p class="lens-note">{undatedCount} act(s) have no Act date and aren’t plotted. Switch to Date created to see them.</p>
+                        </template>
+                        <template lwc:if={hoverPin}>
+                            <div class="pin-card" style={hoverPin.style} role="tooltip">
+                                <div class="pin-card-head">
+                                    <span class={hoverPin.className}><lightning-icon icon-name={hoverPin.icon} size="xx-small" alternative-text=""></lightning-icon></span>
+                                    <span class="pin-card-name">{hoverPin.name}</span>
+                                </div>
+                                <p class="pin-card-kind">{hoverPin.kind}</p>
+                                <p class="pin-card-dates">{hoverPin.dates}</p>
+                                <template lwc:if={hoverPin.hasDescription}>
+                                    <p class="pin-card-desc">{hoverPin.description}</p>
+                                </template>
+                                <p class="pin-card-hint">Click to open</p>
+                            </div>
+                        </template>
+                    </section>
+
+                    <!-- Action row: needs action (wider) beside incoming signals -->
+                    <div class="action-row">
+                        <div class="action-col">
+                            <!-- Needs action & suggestions: tabs for All / Warnings / Suggestions -->
+                            <section class="panel needs-panel" aria-label="Needs action and suggestions">
+                                <div class="panel-head">
+                                    <h3>Needs action &amp; suggestions</h3>
+                                    <span class="count-badge">{actionCount}</span>
+                                </div>
+                                <div class="na-tabs" role="tablist" aria-label="Show">
+                                    <template for:each={actionTabs} for:item="t">
+                                        <button key={t.key} type="button" role="tab" class={t.className} aria-selected={t.selected} data-tab={t.key} onclick={handleActionTab}>
+                                            {t.label}<span class="na-count">{t.count}</span>
+                                        </button>
+                                    </template>
+                                    <span class="na-sort">Most urgent first</span>
+                                </div>
+                                <template lwc:if={hasActions}>
+                                    <ul class="actions na-list">
+                                        <template for:each={actionItems} for:item="a">
+                                            <li key={a.key} class={a.className}>
+                                                <lightning-icon icon-name={a.icon} size="x-small" alternative-text={a.iconLabel} class="action-icon"></lightning-icon>
+                                                <div class="action-text">
+                                                    <div class="na-top">
+                                                        <span class={a.kindClass}>{a.kindLabel}</span>
+                                                        <p class="action-title">{a.title}</p>
+                                                    </div>
+                                                    <p class="action-detail">{a.detail}</p>
+                                                    <template lwc:if={a.hasReasons}>
+                                                        <div class="whys">
+                                                            <template for:each={a.reasonChips} for:item="r">
+                                                                <span key={r.key} class={r.className}>{r.text}</span>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                    <div class="action-buttons">
+                                                        <lightning-button
+                                                            label={a.actionLabel}
+                                                            variant={a.primaryVariant}
+                                                            data-key={a.key}
+                                                            disabled={a.busy}
+                                                            onclick={handleActionClick}
+                                                            class="na-btn"
+                                                        ></lightning-button>
+                                                        <template lwc:if={a.secondaryLabel}>
+                                                            <lightning-button label={a.secondaryLabel} variant="base" data-key={a.key} onclick={handleActionOpen} class="na-btn"></lightning-button>
+                                                        </template>
+                                                    </div>
+                                                </div>
+                                                <lightning-button-icon
+                                                    icon-name="utility:close"
+                                                    variant="bare"
+                                                    size="small"
+                                                    alternative-text="Dismiss"
+                                                    title="Dismiss"
+                                                    data-key={a.key}
+                                                    onclick={handleDismiss}
+                                                ></lightning-button-icon>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <template lwc:if={showMoreActions}>
+                                        <button type="button" class="slds-button more-link" onclick={handleShowMoreActions}>{moreActionsLabel}</button>
+                                    </template>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty">{emptyActionsText}</p>
+                                </template>
+                            </section>
+                        </div>
+                        <div class="signal-col">
+                            <section class="panel" aria-label="Incoming signals">
+                                <div class="panel-head">
+                                    <h3>Incoming signals</h3>
+                                </div>
+                                <template lwc:if={hasSignals}>
+                                    <ul class="signals">
+                                        <template for:each={signalItems} for:item="s">
+                                            <li key={s.key} class="signal">
+                                                <div class="signal-top">
+                                                    <span class={s.badgeClass}>{s.source}</span>
+                                                    <span class="signal-date">{s.dateLabel}</span>
+                                                </div>
+                                                <a href="#" class="signal-title" data-id={s.accountId} onclick={handleSignalTitle}>{s.title}</a>
+                                                <p class="signal-detail">{s.detail}</p>
+                                                <template lwc:if={showMoney}>
+                                                    <p class="signal-money">iARR {s.iarrText} · Billed {s.billedText}</p>
+                                                </template>
+                                                <div class="signal-buttons">
+                                                    <template lwc:if={s.isClosedWon}>
+                                                        <lightning-button
+                                                            label="Create act"
+                                                            icon-name="utility:add"
+                                                            variant="neutral"
+                                                            data-account={s.accountId}
+                                                            data-opportunity={s.opportunityId}
+                                                            onclick={handleCreateFromSignal}
+                                                        ></lightning-button>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <lightning-button label="Open" variant="neutral" data-id={s.recordId} onclick={handleOpenSignal}></lightning-button>
+                                                    </template>
+                                                </div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty">No new signals.</p>
+                                </template>
+                                <template lwc:if={sourceSetupNote}>
+                                    <p class="lens-note">Add a Source field to Act of Advocacy to see where each new act came from.</p>
+                                </template>
+                            </section>
+                        </div>
+                    </div>
+
+                    <section class="panel" aria-label="Lenses">
+                        <div class="lens-tabs" role="tablist" aria-label="Lenses">
+                            <template for:each={lensTabs} for:item="tab">
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    role="tab"
+                                    class={tab.className}
+                                    aria-selected={tab.selected}
+                                    tabindex={tab.tabIndex}
+                                    data-key={tab.key}
+                                    onclick={handleLensTab}
+                                    onkeydown={handleLensKeydown}
+                                >
+                                    {tab.label}
+                                </button>
+                            </template>
+                        </div>
+
+                        <div class="lens-body" role="tabpanel">
+                            <p class="lens-hint">Click any bar, month or cell to filter the whole page. Money counts each account once.</p>
+
+                            <!-- Submitter / Owner / Source: bar lists -->
+                            <template lwc:if={isSubmitterLens}>
+                                <template for:each={submitterRows} for:item="row">
+                                    <button key={row.key} type="button" class={row.className} data-lens={row.lens} data-value={row.value} aria-pressed={row.pressed} onclick={handleBarClick}>
+                                        <span class="bar-label">{row.label}</span>
+                                        <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                        <span class="bar-count">{row.count}</span>
+                                        <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                        <span class="slds-assistive-text">{row.assistive}</span>
+                                    </button>
+                                </template>
+                            </template>
+
+                            <template lwc:if={isOwnerLens}>
+                                <template for:each={ownerRows} for:item="row">
+                                    <button key={row.key} type="button" class={row.className} data-lens={row.lens} data-value={row.value} aria-pressed={row.pressed} onclick={handleBarClick}>
+                                        <span class="bar-label">
+                                            {row.label}
+                                            <template lwc:if={row.isQueue}><span class="queue-badge">Queue</span></template>
+                                        </span>
+                                        <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                        <span class="bar-count">{row.count}</span>
+                                        <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                        <span class="slds-assistive-text">{row.assistive}</span>
+                                    </button>
+                                </template>
+                            </template>
+
+                            <template lwc:if={isWorkloadLens}>
+                                <template lwc:if={workload}>
+                                    <div class="wl-wrap">
+                                        <table class="wl" aria-label="Open acts per owner, by month">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Owner / Queue</th>
+                                                    <template for:each={workload.months} for:item="h">
+                                                        <th key={h.key} scope="col">{h.label}</th>
+                                                    </template>
+                                                    <th scope="col">Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={workload.rows} for:item="r">
+                                                    <tr key={r.key}>
+                                                        <th scope="row" class="wl-owner">
+                                                            {r.label}
+                                                            <template lwc:if={r.isQueue}><span class="queue-badge">Queue</span></template>
+                                                        </th>
+                                                        <template for:each={r.cells} for:item="c">
+                                                            <td key={c.key}>
+                                                                <button
+                                                                    type="button"
+                                                                    class={c.className}
+                                                                    data-owner={c.owner}
+                                                                    data-month={c.month}
+                                                                    aria-pressed={c.pressed}
+                                                                    title={c.title}
+                                                                    onclick={handleWorkloadClick}
+                                                                >
+                                                                    {c.count}<span class="slds-assistive-text">{c.title}</span>
+                                                                </button>
+                                                            </td>
+                                                        </template>
+                                                        <td class="wl-total">{r.total}</td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p class="lens-note">
+                                        Open acts (not published or cancelled) by Act date, this month and the next five. Darker means busier. Click a cell to filter the page to that owner and month.
+                                    </p>
+                                </template>
+                            </template>
+
+                            <template lwc:if={isTierLens}>
+                                <template for:each={tierRows} for:item="row">
+                                    <button key={row.key} type="button" class={row.className} data-lens={row.lens} data-value={row.value} aria-pressed={row.pressed} onclick={handleBarClick}>
+                                        <span class="bar-label">{row.label}</span>
+                                        <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                        <span class="bar-count">{row.count}</span>
+                                        <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                        <span class="slds-assistive-text">{row.assistive}</span>
+                                    </button>
+                                </template>
+                                <p class="lens-note">Tiers come from the Tier__c picklist, in its order. Click a tier to filter the page.</p>
+                            </template>
+
+                            <template lwc:if={isSourceLens}>
+                                <template for:each={sourceRows} for:item="row">
+                                    <button key={row.key} type="button" class={row.className} data-lens={row.lens} data-value={row.value} aria-pressed={row.pressed} onclick={handleBarClick}>
+                                        <span class="bar-label">{row.label}</span>
+                                        <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                        <span class="bar-count">{row.count}</span>
+                                        <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                        <span class="slds-assistive-text">{row.assistive}</span>
+                                    </button>
+                                </template>
+                            </template>
+
+                            <!-- Status with reasons -->
+                            <template lwc:if={isStatusLens}>
+                                <template for:each={statusRows} for:item="row">
+                                    <div key={row.key} class="status-group">
+                                        <button type="button" class={row.className} data-lens="status" data-value={row.value} aria-pressed={row.pressed} onclick={handleBarClick}>
+                                            <span class="bar-label">{row.label}</span>
+                                            <span class="bar-track"><span class={row.barClass} style={row.barStyle}></span></span>
+                                            <span class="bar-count">{row.count}</span>
+                                            <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                            <span class="slds-assistive-text">{row.assistive}</span>
+                                        </button>
+                                        <template lwc:if={row.hasReasons}>
+                                            <div class="reasons">
+                                                <template for:each={row.reasons} for:item="r">
+                                                    <button
+                                                        key={r.key}
+                                                        type="button"
+                                                        class={r.className}
+                                                        data-status={r.status}
+                                                        data-value={r.value}
+                                                        aria-pressed={r.pressed}
+                                                        onclick={handleReasonClick}
+                                                    >
+                                                        {r.label} · {r.count}
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </template>
+
+                            <!-- Geo & Industry -->
+                            <template lwc:if={isGeoLens}>
+                                <div class="geo-grid">
+                                    <template lwc:if={available.geo}>
+                                        <div>
+                                            <h3 class="sub-heading">By Geo</h3>
+                                            <template for:each={geoRows} for:item="row">
+                                                <button
+                                                    key={row.key}
+                                                    type="button"
+                                                    class={row.className}
+                                                    data-lens={row.lens}
+                                                    data-value={row.value}
+                                                    aria-pressed={row.pressed}
+                                                    onclick={handleBarClick}
+                                                >
+                                                    <span class="bar-label">{row.label}</span>
+                                                    <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                                    <span class="bar-count">{row.count}</span>
+                                                    <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                                    <span class="slds-assistive-text">{row.assistive}</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={available.industry}>
+                                        <div>
+                                            <h3 class="sub-heading">By Industry</h3>
+                                            <template for:each={industryRows} for:item="row">
+                                                <button
+                                                    key={row.key}
+                                                    type="button"
+                                                    class={row.className}
+                                                    data-lens={row.lens}
+                                                    data-value={row.value}
+                                                    aria-pressed={row.pressed}
+                                                    onclick={handleBarClick}
+                                                >
+                                                    <span class="bar-label">{row.label}</span>
+                                                    <span class="bar-track"><span class="bar" style={row.barStyle}></span></span>
+                                                    <span class="bar-count">{row.count}</span>
+                                                    <template lwc:if={showMoney}><span class="bar-money">{row.iarr} · {row.billed}</span></template>
+                                                    <span class="slds-assistive-text">{row.assistive}</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                                <template lwc:if={matrix}>
+                                    <h3 class="sub-heading">Geo × Industry (acts)</h3>
+                                    <div class="matrix-wrap">
+                                        <table class="matrix">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col"><span class="slds-assistive-text">Geo</span></th>
+                                                    <template for:each={matrix.columns} for:item="c">
+                                                        <th key={c.key} scope="col">{c.label}</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={matrix.rows} for:item="r">
+                                                    <tr key={r.key}>
+                                                        <th scope="row">{r.label}</th>
+                                                        <template for:each={r.cells} for:item="cell">
+                                                            <td key={cell.key}>
+                                                                <button
+                                                                    type="button"
+                                                                    class={cell.className}
+                                                                    data-geo={cell.geo}
+                                                                    data-industry={cell.industry}
+                                                                    title={cell.title}
+                                                                    onclick={handleCellClick}
+                                                                >
+                                                                    {cell.count}<span class="slds-assistive-text">{cell.title}</span>
+                                                                </button>
+                                                            </td>
+                                                        </template>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </template>
+                            </template>
+
+                            <!-- Coverage: Industry x Type whitespace -->
+                            <template lwc:if={isCoverageLens}>
+                                <template lwc:if={coverage.hasRows}>
+                                    <div class="matrix-wrap">
+                                        <table class="cov-table">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col" class="cov-corner">Industry \ Type</th>
+                                                    <template for:each={coverage.columns} for:item="c">
+                                                        <th key={c.key} scope="col">{c.label}</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={coverage.rows} for:item="r">
+                                                    <tr key={r.key} class={r.rowClass}>
+                                                        <th scope="row">
+                                                            <span class="cov-industry">{r.label}</span>
+                                                            <template lwc:if={r.isHero}><span class="hero-badge">Hero</span></template>
+                                                            <span class="cov-summary">{r.summary}</span>
+                                                        </th>
+                                                        <template for:each={r.cells} for:item="cell">
+                                                            <td key={cell.key}>
+                                                                <button
+                                                                    type="button"
+                                                                    class={cell.className}
+                                                                    data-industry={cell.industry}
+                                                                    data-type={cell.actType}
+                                                                    aria-pressed={cell.pressed}
+                                                                    title={cell.title}
+                                                                    onclick={handleCoverageClick}
+                                                                >
+                                                                    <span class="cov-level">{cell.level} <b>{cell.count}</b></span>
+                                                                    <span class="cov-note">{cell.note}</span>
+                                                                    <span class="slds-assistive-text">{cell.title}</span>
+                                                                </button>
+                                                            </td>
+                                                        </template>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p class="lens-note">{coverageLegend}</p>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty">No industries to show. Add hero industries in the component settings, or widen the period.</p>
+                                </template>
+                            </template>
+                        </div>
+                    </section>
+
+                    <!-- Matching acts -->
+                    <section class="panel" aria-label="Matching acts">
+                        <div class="panel-head">
+                            <h3>Acts</h3>
+                            <span class="panel-meta">{actsSummary}</span>
+                        </div>
+                        <template lwc:if={hasActs}>
+                            <div class="table-wrap">
+                                <lightning-datatable key-field="id" data={actRows} columns={actColumns} hide-checkbox-column column-widths-mode="auto"></lightning-datatable>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <p class="empty">No acts match these filters.</p>
+                        </template>
+                    </section>
+                </div>
+
+                <template lwc:if={warnings}>
+                    <details class="setup">
+                        <summary>Setup notes</summary>
+                        <ul>
+                            <template for:each={warnings} for:item="w">
+                                <li key={w}>{w}</li>
+                            </template>
+                        </ul>
+                    </details>
+                </template>
+            </template>
+        </div>
+    </article>
+</template>

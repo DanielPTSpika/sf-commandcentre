@@ -1,0 +1,134 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:feedback">
+        <div slot="actions" class="slds-button-group" role="group">
+            <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh" onclick={handleRefresh}></lightning-button-icon>
+            <lightning-button label="New" onclick={handleNew}></lightning-button>
+        </div>
+
+        <div class="slds-card__body_inner">
+            <template lwc:if={isLoading}>
+                <div class="loading"><lightning-spinner alternative-text="Loading acts of advocacy" size="small"></lightning-spinner></div>
+                <template lwc:if={slow}>
+                    <p class="slds-text-body_small slds-text-color_weak slds-text-align_center">Still waiting for Salesforce to return the acts of advocacy…</p>
+                </template>
+            </template>
+
+            <template lwc:if={errorMessage}>
+                <p class="slds-text-color_error slds-p-vertical_small" role="alert">{errorMessage}</p>
+            </template>
+
+            <template lwc:if={hasFatigue}>
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_warning slds-m-bottom_small" role="status">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="utility:warning" size="x-small" alternative-text="Warning"></lightning-icon>
+                    </div>
+                    <div class="slds-media__body">
+                        <template for:each={fatigueMessages} for:item="msg">
+                            <p key={msg.key}><strong>Fatigue warning:</strong> {msg.text}</p>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <template lwc:if={isEmpty}>
+                <p class="slds-text-color_weak slds-p-vertical_medium">No acts of advocacy recorded for this account yet.</p>
+            </template>
+
+            <template lwc:if={hasItems}>
+                <ol class="timeline" aria-label="Acts of advocacy, oldest first">
+                    <template for:each={columns} for:item="col">
+                        <li key={col.key} class={col.colClass}>
+                            <template lwc:if={col.isToday}>
+                                <p class="band-label today-label">Today</p>
+                                <div class={col.trackClass}><span class="today-line"></span></div>
+                            </template>
+                            <template lwc:else>
+                                <p class="band-label">{col.bandLabel}</p>
+                                <div class={col.trackClass}>
+                                    <span class={col.iconWrapClass}>
+                                        <lightning-icon icon-name={col.iconName} size="small" alternative-text={col.typeLabel}></lightning-icon>
+                                    </span>
+                                </div>
+                                <p class="act-date">{col.dateLabel}</p>
+                                <template lwc:if={col.tierLabel}>
+                                    <span class={col.tierClass} title="Priority"><span class="slds-assistive-text">Priority: </span>{col.tierLabel}</span>
+                                </template>
+                                <a href="#" class="act-title" data-id={col.recordId} onclick={openRecord}>{col.title}</a>
+                                <template lwc:if={col.hasContactLink}>
+                                    <a href="#" class="act-sub act-contact" data-id={col.personLinkId} onclick={openRecord}>{col.contactLabel}</a>
+                                </template>
+                                <template lwc:else>
+                                    <p class="act-sub">{col.contactLabel}</p>
+                                </template>
+                                <p class="act-sub">{col.opportunityLabel}</p>
+                                <template lwc:if={col.status}>
+                                    <span class={col.badgeClass}>{col.status}</span>
+                                </template>
+                                <template lwc:if={col.consentLabel}>
+                                    <p class={col.consentClass}>
+                                        <lightning-icon icon-name={col.consentIcon} size="xx-small" class="act-consent-icon"></lightning-icon>
+                                        <span>{col.consentLabel}</span>
+                                    </p>
+                                </template>
+                                <template lwc:if={col.contentUrl}>
+                                    <a class="act-link" href={col.contentUrl} target="_blank" rel="noopener noreferrer">
+                                        {col.linkLabel}
+                                        <lightning-icon icon-name="utility:new_window" size="xx-small" class="act-link-icon" alternative-text={col.linkAssistive}></lightning-icon>
+                                    </a>
+                                </template>
+                                <button
+                                    type="button"
+                                    class="slds-button act-toggle"
+                                    data-id={col.recordId}
+                                    aria-expanded={col.ariaExpanded}
+                                    aria-controls={col.panelId}
+                                    onclick={toggleAct}
+                                >
+                                    <lightning-icon icon-name={col.toggleIcon} size="xx-small" class="act-toggle-icon"></lightning-icon>
+                                    <span>{col.toggleLabel}</span>
+                                </button>
+                                <template lwc:if={col.isOpen}>
+                                    <div class="act-panel" id={col.panelId}>
+                                        <template lwc:if={hasDescriptionField}>
+                                            <p class="panel-heading">Description</p>
+                                            <template lwc:if={col.hasDescription}>
+                                                <template lwc:if={descriptionIsRichText}>
+                                                    <lightning-formatted-rich-text value={col.description}></lightning-formatted-rich-text>
+                                                </template>
+                                                <template lwc:else>
+                                                    <lightning-formatted-text value={col.description} linkify></lightning-formatted-text>
+                                                </template>
+                                            </template>
+                                            <template lwc:else>
+                                                <span class="slds-text-color_weak">No description</span>
+                                            </template>
+                                        </template>
+                                        <template lwc:if={col.hasNextSteps}>
+                                            <p class="panel-heading">Suggested next steps</p>
+                                            <ul class="next-steps">
+                                                <template for:each={col.nextSteps} for:item="step">
+                                                    <li key={step.key}>{step.text}</li>
+                                                </template>
+                                            </ul>
+                                        </template>
+                                    </div>
+                                </template>
+                            </template>
+                        </li>
+                    </template>
+                </ol>
+            </template>
+
+            <template lwc:if={warnings}>
+                <p class="slds-text-body_small slds-text-color_weak slds-p-top_x-small">Setup note: {warnings}</p>
+            </template>
+        </div>
+
+        <div slot="footer" class="footer">
+            <span class="slds-text-body_small slds-text-color_weak">{consentLabel}</span>
+            <template lwc:if={showViewAll}>
+                <a href="#" onclick={viewAll}>View all ({totalCount})</a>
+            </template>
+        </div>
+    </lightning-card>
+</template>
