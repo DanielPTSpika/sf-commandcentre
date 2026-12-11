@@ -1,0 +1,288 @@
+<template>
+    <article class={cardClass}>
+        <div class="slds-card__body slds-card__body_inner card-inner">
+            <template lwc:if={loadError}>
+                <p class="slds-p-vertical_small load-error" role="alert">{loadError}</p>
+            </template>
+            <template lwc:elseif={isLoading}>
+                <div class="loading"><lightning-spinner alternative-text="Loading status" size="small"></lightning-spinner></div>
+            </template>
+            <template lwc:else>
+                <!-- Contact fatigue: prominent, at the top -->
+                <template lwc:if={showFatigueBanner}>
+                    <section class={fatigueClass} role={fatigueRole} aria-label="Contact fatigue">
+                        <div class="fat-head">
+                            <lightning-icon icon-name={fatigueIcon} size="small" variant={fatigueIconVariant} alternative-text="Contact fatigue"></lightning-icon>
+                            <div>
+                                <p class="fat-title">{fatigueTitle}</p>
+                                <p class="fat-sub">{fatigueSub}</p>
+                            </div>
+                        </div>
+                        <ul class="fat-history">
+                            <template for:each={fatigueHistory} for:item="h">
+                                <li key={h.key}>
+                                    <span class={h.dotClass}></span>
+                                    <template lwc:if={h.isThis}><b>This act</b>&nbsp;·&nbsp;</template>
+                                    {h.text}{h.note}
+                                </li>
+                            </template>
+                        </ul>
+
+                        <template lwc:if={reassignTo}>
+                            <div class="confirm" role="group" aria-label="Confirm reassignment">
+                                <p class="confirm-title">{reassignTitle}</p>
+                                <p class="confirm-body">Contact changes from <b>{contactName}</b> to <b>{reassignNewLabel}</b>.</p>
+                                <template lwc:if={reassignFatiguedWarning}>
+                                    <p class="confirm-warning">{reassignFatiguedWarning}</p>
+                                </template>
+                                <template lwc:if={canResetConsent}>
+                                    <lightning-input type="checkbox" class="confirm-check" label={consentNoteText} checked={resetConsent} onchange={handleResetConsentChange}></lightning-input>
+                                </template>
+                                <template lwc:if={canAddNote}>
+                                    <lightning-input type="checkbox" class="confirm-check" label={noteOptionText} checked={addNote} onchange={handleAddNoteChange}></lightning-input>
+                                </template>
+                                <div class="confirm-btns">
+                                    <lightning-button label="Cancel" onclick={handleCancelReassign}></lightning-button>
+                                    <lightning-button variant="brand" label="Reassign" disabled={reassigning} onclick={handleConfirmReassign}></lightning-button>
+                                </div>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <template lwc:if={canReassign}>
+                                <div class="alt-head">
+                                    <h3>{suggestionsHeading}</h3>
+                                    <template lwc:if={hasOtherContacts}>
+                                        <button type="button" class="slds-button link-btn" onclick={handleChooseContact}>Choose another contact…</button>
+                                    </template>
+                                </div>
+                                <template lwc:if={choosingContact}>
+                                    <div class="chooser">
+                                        <lightning-combobox
+                                            label="Contact at this account"
+                                            placeholder="Select a contact"
+                                            options={otherContactOptions}
+                                            onchange={handleChooseChange}
+                                        ></lightning-combobox>
+                                        <lightning-button label="Cancel" variant="base" onclick={handleChooseCancel}></lightning-button>
+                                    </div>
+                                </template>
+                                <template lwc:if={hasSuggestions}>
+                                    <ul class="alts">
+                                        <template for:each={suggestionItems} for:item="c">
+                                            <li key={c.key} class={c.className}>
+                                                <span class="alt-avatar" aria-hidden="true">{c.initials}</span>
+                                                <div class="alt-text">
+                                                    <p class="alt-name">
+                                                        <a href={c.url}>{c.name}</a>
+                                                        <template lwc:if={c.best}><span class="best-tag">Best match</span></template>
+                                                    </p>
+                                                    <p class="alt-title">{c.subtitle}</p>
+                                                    <div class="whys">
+                                                        <template for:each={c.chips} for:item="w">
+                                                            <span key={w.key} class={w.className}>{w.text}</span>
+                                                        </template>
+                                                    </div>
+                                                </div>
+                                                <lightning-button class="alt-btn" variant={c.buttonVariant} label="Reassign" data-id={c.contactId} onclick={handleReassignPick}></lightning-button>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template lwc:else>
+                                    <p class="fat-sub">No other contacts at this account who aren’t fatigued too.</p>
+                                </template>
+                            </template>
+                        </template>
+                    </section>
+                </template>
+
+                <!-- Path (on a white strip so the steps read clearly on any background) -->
+                <div class="slds-path path-strip">
+                    <div class="slds-grid slds-path__track">
+                        <div class="slds-grid slds-path__scroller-container path-scroller">
+                            <template lwc:if={hasOverflow}>
+                                <lightning-button-icon
+                                    class="scroll-button"
+                                    icon-name="utility:left"
+                                    variant="border-filled"
+                                    size="small"
+                                    alternative-text="Show earlier statuses"
+                                    title="Show earlier statuses"
+                                    disabled={scrollLeftDisabled}
+                                    onclick={handleScrollLeft}
+                                ></lightning-button-icon>
+                            </template>
+                            <div class="path-viewport" onscroll={handleScroll}>
+                                <div class="path-inner">
+                                    <ul class="slds-path__nav" role="listbox" aria-orientation="horizontal" aria-label={statusFieldLabel}>
+                                        <template for:each={steps} for:item="step">
+                                            <li key={step.key} class={step.itemClass} role="presentation">
+                                                <a
+                                                    href="#"
+                                                    class="slds-path__link"
+                                                    role="option"
+                                                    aria-selected={step.ariaSelected}
+                                                    tabindex={step.tabIndex}
+                                                    data-index={step.index}
+                                                    title={step.tooltip}
+                                                    onclick={handleStepClick}
+                                                    onkeydown={handleStepKeydown}
+                                                >
+                                                    <span class="slds-path__stage">
+                                                        <template lwc:if={step.showCheck}>
+                                                            <lightning-icon icon-name="utility:check" size="x-small" variant="inverse"></lightning-icon>
+                                                        </template>
+                                                        <template lwc:if={step.showCross}>
+                                                            <lightning-icon icon-name="utility:close" size="x-small" variant="inverse"></lightning-icon>
+                                                        </template>
+                                                        <span class="slds-assistive-text">{step.assistive}</span>
+                                                    </span>
+                                                    <span class="slds-path__title">{step.label}</span>
+                                                </a>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                            <template lwc:if={hasOverflow}>
+                                <lightning-button-icon
+                                    class="scroll-button"
+                                    icon-name="utility:right"
+                                    variant="border-filled"
+                                    size="small"
+                                    alternative-text="Show later statuses"
+                                    title="Show later statuses"
+                                    disabled={scrollRightDisabled}
+                                    onclick={handleScrollRight}
+                                ></lightning-button-icon>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <template lwc:if={phaseWarning}>
+                    <p class="phase-warning">{phaseWarning}</p>
+                </template>
+
+                <!-- Statuses inside the open phase -->
+                <template lwc:if={hasChips}>
+                    <div class="phase-chips" role="group" aria-label={shownPhaseName}>
+                        <template for:each={chips} for:item="chip">
+                            <button
+                                key={chip.key}
+                                type="button"
+                                class={chip.className}
+                                aria-pressed={chip.pressed}
+                                data-value={chip.value}
+                                onclick={handleChipClick}
+                            >
+                                <template lwc:if={chip.showCheck}>
+                                    <lightning-icon icon-name="utility:check" size="xx-small" class="chip-check"></lightning-icon>
+                                </template>
+                                {chip.label}<span class="slds-assistive-text">{chip.assistive}</span>
+                            </button>
+                        </template>
+                    </div>
+                    <template lwc:if={showChipHint}>
+                        <p class="chip-hint">Pick a status in {shownPhaseName}.</p>
+                    </template>
+                </template>
+
+                <!-- Status and reason -->
+                <dl class="key-fields">
+                    <div class="key-field">
+                        <dt>{statusFieldLabel}</dt>
+                        <dd class="status-value">{currentStatusLabel}</dd>
+                    </div>
+                    <div class="key-field">
+                        <dt>{reasonFieldLabel}</dt>
+                        <dd>
+                            {currentReasonLabel}
+                            <template lwc:if={canEdit}>
+                                <lightning-button-icon
+                                    icon-name="utility:edit"
+                                    variant={editIconVariant}
+                                    size="small"
+                                    class="slds-m-left_x-small"
+                                    alternative-text="Edit status reason"
+                                    title="Edit status reason"
+                                    onclick={handleEditReason}
+                                ></lightning-button-icon>
+                            </template>
+                        </dd>
+                    </div>
+                    <template lwc:if={contactName}>
+                        <div class="key-field">
+                            <dt>Contact</dt>
+                            <dd>
+                                <a href={contactLink}>{contactName}</a>
+                                <template lwc:if={fatigueBadge}><span class="fat-badge">{fatigueBadge}</span></template>
+                            </dd>
+                        </div>
+                    </template>
+                </dl>
+
+                <!-- Reason: opens by itself when a status that needs one is picked -->
+                <template lwc:if={editing}>
+                    <section class="reason-editor" aria-label="Set status reason">
+                        <p class="editor-heading">{editorHeading}</p>
+                        <template lwc:if={reasonIsPicklist}>
+                            <lightning-combobox
+                                label={reasonFieldLabel}
+                                placeholder="Select a reason"
+                                options={reasonOptions}
+                                value={pendingReason}
+                                required={reasonRequired}
+                                onchange={handleReasonChange}
+                            ></lightning-combobox>
+                        </template>
+                        <template lwc:else>
+                            <lightning-textarea
+                                label={reasonFieldLabel}
+                                value={pendingReason}
+                                required={reasonRequired}
+                                max-length="255"
+                                onchange={handleReasonChange}
+                            ></lightning-textarea>
+                        </template>
+                        <div class="slds-m-top_small editor-buttons">
+                            <lightning-button label="Cancel" onclick={handleCancelEdit}></lightning-button>
+                            <lightning-button variant="brand" label={saveLabel} disabled={saveDisabled} onclick={handleSaveReason}></lightning-button>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- Suggested next steps -->
+                <template lwc:if={hasNextSteps}>
+                    <section class="next-steps" aria-labelledby="next-steps-heading">
+                        <h3 id="next-steps-heading" class="next-steps-heading">Suggested Next Steps</h3>
+                        <ul class="next-steps-list">
+                            <template for:each={nextSteps} for:item="step">
+                                <li key={step.key}>
+                                    <lightning-icon icon-name={step.icon} size="xx-small" variant={iconVariant} class="step-icon"></lightning-icon>
+                                    <span>{step.text}</span>
+                                </li>
+                            </template>
+                        </ul>
+                        <template lwc:if={usesDescription}>
+                            <p class="next-steps-note">Includes points from the Description.</p>
+                        </template>
+                    </section>
+                </template>
+
+                <!-- Action at the bottom -->
+                <template lwc:if={showAction}>
+                    <div class="action-row">
+                        <lightning-button
+                            variant="brand"
+                            label={actionLabel}
+                            icon-name="utility:check"
+                            disabled={saving}
+                            onclick={handleAction}
+                        ></lightning-button>
+                    </div>
+                </template>
+            </template>
+        </div>
+    </article>
+</template>

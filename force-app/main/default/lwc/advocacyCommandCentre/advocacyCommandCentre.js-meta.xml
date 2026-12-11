@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Advocacy Command Centre</masterLabel>
+    <description>Clickable Command Centre for Acts of Advocacy: headline metrics, lenses by Submitter, Owner/Queue, Timeline, Status, Geo/Industry and Industry x Type coverage, needs action and suggestions, and incoming signals.</description>
+    <targets>
+        <target>lightning__HomePage</target>
+        <target>lightning__AppPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__HomePage,lightning__AppPage">
+            <property name="cardTitle" type="String" label="Title" default="Advocacy Command Centre"/>
+            <property name="defaultPeriod" type="String" label="Default period" default="LAST_12_MONTHS" datasource="LAST_12_MONTHS,THIS_QUARTER,LAST_QUARTER,THIS_FY,NEXT_90,ALL"/>
+            <property name="greenStatuses" type="String" label="Published statuses (optional)" description="Leave blank: read from Status__c (values with Published, Active, Complete, Live…). Fill in exact values, comma-separated, only to override."/>
+            <property name="orangeStatuses" type="String" label="Waiting statuses (optional)" description="Leave blank: read from Status__c (values with Hold, Pending, Review, Waiting, Approval…). Fill in exact values only to override."/>
+            <property name="redStatuses" type="String" label="Cancelled statuses (optional)" description="Leave blank: read from Status__c (values with Cancelled, Declined, Rejected, Withdrawn…). Fill in exact values only to override."/>
+            <property name="storyTypes" type="String" label="Story types (optional)" description="Leave blank: read from Type__c (values with Case, Story, Video, Testimonial, Blog…). Fill in exact Type__c values, comma-separated, only to override."/>
+            <property name="fatigueMonths" type="Integer" label="Fatigue window (months)" default="6" min="1" max="24"/>
+            <property name="fatigueThreshold" type="Integer" label="Fatigue threshold (acts per contact)" default="3" min="1" max="20"/>
+            <property name="heroIndustries" type="String" label="Hero industries" default="Healthcare, Financial Services, Public Sector, Retail" description="Comma-separated Account Industry values. Always shown first in the Coverage matrix, even with no acts, and used for whitespace suggestions."/>
+            <property name="coveredThreshold" type="Integer" label="Covered from (published acts)" default="2" min="1" max="20" description="Published acts an Industry and Type pair needs to count as Covered. Fewer is Thin; none is a Gap."/>
+            <property name="consentField" type="String" label="Consent field (API name)" default="Consent__c"/>
+            <property name="urlField" type="String" label="Content link field (API name)" default="Content_URL__c"/>
+            <property name="sourceField" type="String" label="Source field (API name)" default="Source__c" description="Where an act came from (Tribble, NPS, FDE, Slack…). Optional: add the field to see a Source lens and labelled signals."/>
+            <property name="signalDays" type="Integer" label="Closed-won signals: days back" default="30" min="1" max="365"/>
+            <property name="newActDays" type="Integer" label="New-act signals: days back" default="7" min="1" max="90"/>
+            <property name="campaignTypes" type="String" label="Campaign types shown as timeline pins" description="Optional, comma-separated Campaign Type values (e.g. Conference, Webinar) to show as event pins next to the Advocacy Key Date records."/>
+            <property name="pinIcons" type="String" label="Pin icons" default="FUSION / Event = utility:event; Launch = utility:announcement; Earnings call = utility:moneybag; Other = utility:pin; Campaign = utility:campaign" description="Icon per Key Date Category or Campaign Type, as Label = icon, separated by semicolons. Add Campaign Types too, e.g. Webinar = utility:video. 'Campaign' covers any other Campaign. A key date's own Icon field wins. Icon names: lightningdesignsystem.com/icons (utility section)."/>
+            <property name="fiscalYearStartMonth" type="Integer" label="Fiscal year start month (1-12)" default="2" min="0" max="12" description="2 = February, so the year runs 1 February to 31 January. Set 0 to use the org's Setup &gt; Fiscal Year instead."/>
+            <property name="fiscalYearName" type="String" label="Fiscal year named by" default="end" datasource="end,start" description="end: 1 Feb 2026 to 31 Jan 2027 is FY27. start: the same year is FY26."/>
+            <property name="tierIarrHigh" type="Integer" label="Tier suggestions: iARR for 3 points" default="1000000" description="Account iARR at or above this adds 3 points. Scores: hero industry 2, C-level contact 3 (VP or Head of 2, Director 1), iARR up to 3. 6+ suggests the first Tier, 3-5 the second, 0-2 the third."/>
+            <property name="tierIarrMid" type="Integer" label="Tier suggestions: iARR for 2 points" default="250000"/>
+            <property name="tierIarrLow" type="Integer" label="Tier suggestions: iARR for 1 point" default="50000"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

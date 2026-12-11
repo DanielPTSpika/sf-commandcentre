@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Icon__c</fullName>
+    <label>Icon</label>
+    <type>Text</type>
+    <length>80</length>
+    <required>false</required>
+    <unique>false</unique>
+    <externalId>false</externalId>
+    <inlineHelpText>Optional. An SLDS utility icon name for this pin only, e.g. utility:favorite or utility:broadcast. Leave blank to use the icon set for the Category on the Command Centre. Icon names: lightningdesignsystem.com/icons</inlineHelpText>
+    <description>Overrides the Category icon for this key date's Timeline pin.</description>
+    <trackTrending>false</trackTrending>
+</CustomField>

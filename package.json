@@ -1,0 +1,1 @@
+{"name":"advocacy-timeline","private":true,"scripts":{"test":"sfdx-lwc-jest"},"dependencies":{"@salesforce/sfdx-lwc-jest":"^8.0.2"}}
